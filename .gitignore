@@ -1,0 +1,6 @@
+# local build and run output; breath/build/breath-pi stays tracked
+__pycache__/
+breath/build/breath-host
+breath/build/test-breath
+breath/runs/
+.hallmark/
