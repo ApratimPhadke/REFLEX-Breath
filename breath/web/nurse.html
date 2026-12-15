@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REFLEX Breath · Nurse station</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b1018;--card:#111b27;--ink:#edf3fb;--sub:#9dafc2;--line:#2c394b;--green:#65e5bf;--red:#ff927c;--gold:#f2c77c;--blue:#90bbff;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Open Sans",Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:0 3vw 24px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:64px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:19px;margin-right:auto}.brand em{font-style:normal;font-weight:400;color:var(--sub);font-size:14px;margin-left:8px}
+small{letter-spacing:1px;text-transform:uppercase;font:600 11px "Liberation Mono",monospace;color:var(--sub)}
+.mono{font-family:"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font:600 12px "Liberation Mono",monospace}
+button{appearance:none;border:1px solid #36495d;border-radius:7px;padding:9px 14px;background:#1d2b3a;font:600 14px "Open Sans",Arial,sans-serif;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}button:hover:enabled{border-color:var(--green)}
+button:focus-visible{outline:2px solid #90bbff;outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:14px}
+h2{font-size:15px;margin:0 0 10px;font-weight:600}p{margin:0;color:var(--sub)}
+#bed{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+#bedState{font-size:clamp(22px,3.2vw,34px);font-weight:750}
+.alarm{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;margin-top:10px}
+.alarm.high{border-color:var(--red);background:#2a1513}.alarm.medium{border-color:var(--gold);background:#251f12}
+.alarm.low{border-color:var(--blue);background:#131d2b}
+.alarm b{font-size:20px}.alarm.high b{color:var(--red)}.alarm.medium b{color:var(--gold)}.alarm.low b{color:var(--blue)}
+.prio{font:700 11px "Liberation Mono",monospace;letter-spacing:1px;text-transform:uppercase;border:1px solid currentColor;border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:3px}
+.esc{color:var(--red);font-weight:700}
+table{width:100%;border-collapse:collapse;font:13px "Liberation Mono",monospace}td,th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}th{color:var(--sub);font-weight:600}
+footer{margin-top:16px;color:var(--sub);font-size:13px;text-align:center}
+@media(max-width:600px){#bed,.alarm{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header><div class="brand">REFLEX Breath<em>Nurse station</em></div>
+ <button id="perm">Enable desktop alerts</button><button id="mute" aria-pressed="false">Sound on</button><span class="pill" id="conn">Connecting</span></header>
+<section id="bed" aria-live="polite">
+ <div><small id="bedLabel">Bed</small><div id="bedState">Connecting</div><p id="bedSub">Waiting for the monitor.</p></div>
+ <div class="mono" id="vitals"></div>
+</section>
+<section><h2 id="activeTitle">Active alarms</h2><div id="active"><p>No active alarms. The monitor pushes each alarm here the moment QNX detects it.</p></div>
+ <p id="notifyHelp" style="margin-top:10px" hidden>Minor notifications do not escalate. One bedside press acknowledges; they clear when breathing movement returns.</p>
+ <p id="alarmHelp" style="margin-top:10px">Acknowledge at the bedside: press the button once, or hold Acknowledge on the monitor screen. Unanswered alarms escalate to the warden after <span id="esc">30</span> s.</p></section>
+<section><h2>Alarm history</h2><table><thead><tr><th>Raised</th><th>Alarm</th><th>Priority</th><th>Responding</th><th>Escalated</th><th>Resolved</th></tr></thead><tbody id="hist"><tr><td colspan="6">None yet.</td></tr></tbody></table></section>
+<footer>Bench demonstrator · simulated pump · not a medical device</footer>
+</main>
+<script>
+const config=/*CONFIG*/,$=id=>document.getElementById(id);
+const HIGH=['APNEA','OBSTRUCTION','BRADYPNEA'];
+let seen=new Set(),escSeen=new Set(),muted=false,audio=null,last={};
+const t=ms=>ms==null?'—':String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+function ensureAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch{}}if(audio&&audio.state==='suspended')audio.resume()}
+document.addEventListener('pointerdown',ensureAudio);
+function play(high){if(muted||!audio)return;const at=high?[0,.125,.25,.5,.625,1,1.125,1.25,1.5,1.625]:[0,.2,.4];
+ for(const d of at){const o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+d;o.frequency.value=high?960:660;
+  g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.015);g.gain.exponentialRampToValueAtTime(.0001,s+.1);o.connect(g).connect(audio.destination);o.start(s);o.stop(s+.12)}}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',String(muted))};
+$('perm').onclick=async()=>{ensureAudio();if('Notification' in window){const p=await Notification.requestPermission();$('perm').textContent=p==='granted'?'Desktop alerts on':'Desktop alerts blocked'}};
+if('Notification' in window&&Notification.permission==='granted')$('perm').textContent='Desktop alerts on';
+function pop(title,body,high){if('Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body,requireInteraction:high,tag:title})}catch{}}}
+async function claim(id){const r=await fetch('/do/claim/'+id,{method:'POST',headers:{'X-Reflex':config.token}});if(!r.ok)alert('Not recorded');poll()}
+function render(r){
+ last=r;$('esc').textContent=r.escalate_s||30;
+ const name=localStorage.getItem('reflexb-subject');
+ $('bedLabel').textContent=(r.bed||'Bed')+(name?' · '+name:'');
+ const nm=r.notify===1;
+ $('activeTitle').textContent=nm?'Notifications':'Active alarms';$('notifyHelp').hidden=!nm;$('alarmHelp').hidden=nm;
+ if(nm){const st=r.state;
+  $('bedState').textContent=st==='HOLD'?'NOT CONNECTED':st==='RUN'?(r.advisory?'BREATHING SIGNAL FLAT':'MONITORING'):'NOT MONITORING YET';
+  $('bedState').style.color=st==='RUN'?(r.advisory?'var(--blue)':'var(--green)'):'var(--sub)';
+  $('bedSub').textContent=st==='RUN'?(r.advisory?'No breathing movement for '+Math.round(r.flat_s||0)+' s. QNX sent the minor notification below.':'QNX sends a minor notification here if the breathing signal stays flat for 10 s.'):st==='HOLD'?'Waiting for the monitor ('+(r.reason||'')+').':'Not monitoring yet.';
+ }else{
+ const st=r.state,txt=st==='HOLD'?'PUMP PAUSED · '+(r.reason||'LINK'):st==='RUN'?(r.advisory?'MONITORING · SHALLOW BREATHING':'MONITORING · pump delivering'):st==='READY'?'PUMP STOPPED · not delivering':'NOT MONITORING YET';
+ $('bedState').textContent=txt;$('bedState').style.color=st==='HOLD'?'var(--red)':st==='RUN'?(r.advisory?'var(--gold)':'var(--green)'):'var(--gold)';
+ $('bedSub').textContent=st==='HOLD'?'The QNX monitor paused the simulated pump. Go to the bedside.':st==='RUN'?(r.calib?'Breathing checks pass on time.':'Monitoring; learning the breathing pattern (apnea checks are on).'):st==='READY'?'Stopped at the bedside or after an alarm.':'Not monitoring yet.';
+ }
+ const st=r.state;
+ $('vitals').textContent=(r.rate>0?'Rate '+r.rate.toFixed(1)+'/min':'Rate —')+(st==='RUN'||st==='HOLD'?' · last breath '+Math.min(99,r.apnea||0).toFixed(0)+' s ago':'');
+ const all=r.alerts||[],open=all.filter(a=>a.resolved_ms==null);
+ const box=$('active');box.innerHTML='';
+ if(!open.length)box.innerHTML=nm?'<p>No notifications. QNX pushes one here the moment the breathing signal has been flat for 10 s.</p>':'<p>No active alarms. The monitor pushes each alarm here the moment QNX detects it.</p>';
+ for(const a of open.slice().reverse()){
+  const d=document.createElement('div');d.className='alarm '+a.priority;
+  const left=document.createElement('div'),b=document.createElement('b'),pr=document.createElement('span'),p=document.createElement('p');
+  b.textContent=a.kind;pr.className='prio';pr.textContent=a.priority;b.append(pr);
+  const ago=Math.max(0,Math.round(((r.host_now||0)-a.raised_ms)/1000));
+  p.textContent=a.text+(nm?'':' · '+(a.pump==='paused'?'pump paused':'pump still delivering'))+' · raised '+ago+' s ago'+(a.led_us!=null&&a.led_us>=0?' · QNX detection → bedside LED '+a.led_us+' µs':'');
+  left.append(b,p);
+  if(a.escalated_ms!=null){const e=document.createElement('p');e.className='esc';e.textContent='ESCALATED to warden after '+Math.round((a.escalated_ms-a.raised_ms)/1000)+' s without a response';left.append(e)}
+  const btn=document.createElement('button');
+  if(a.claimed_ms!=null){btn.disabled=true;btn.textContent='Responding since '+t(a.claimed_ms)}else{btn.textContent="I'm responding";btn.onclick=()=>claim(a.id)}
+  d.append(left,btn);box.append(d);
+  if(!seen.has(a.id)){seen.add(a.id);play(a.priority==='high');pop((r.bed||'Bed')+': '+a.kind,a.text+(a.pump==='paused'?' · pump paused':''),a.priority==='high')}
+  if(a.escalated_ms!=null&&!escSeen.has(a.id)){escSeen.add(a.id);play(true);pop((r.bed||'Bed')+': '+a.kind+' · ESCALATED','No response in '+(r.escalate_s||30)+' s',true)}
+ }
+ const h=$('hist');h.innerHTML='';
+ if(!all.length)h.innerHTML='<tr><td colspan="6">None yet.</td></tr>';
+ for(const a of all.slice().reverse()){const tr=document.createElement('tr');
+  for(const c of [t(a.raised_ms),a.kind,a.priority,t(a.claimed_ms),t(a.escalated_ms),a.resolved_ms==null?'open':t(a.resolved_ms)+' '+a.how]){const td=document.createElement('td');td.textContent=c;tr.append(td)}
+  h.append(tr)}
+}
+async function poll(){
+ try{const res=await fetch('/state?w=999999999',{cache:'no-store'});if(!res.ok)throw Error();const r=await res.json();
+  $('conn').textContent=r.reason==='OFFLINE'?'Offline':'Live';$('conn').style.color=r.reason==='OFFLINE'?'var(--red)':'var(--green)';render(r)}
+ catch{$('conn').textContent='Console unreachable';$('conn').style.color='var(--red)'}
+}
+setInterval(poll,500);poll();
+</script></body></html>

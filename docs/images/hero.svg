@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="REFLEX Breath: hard real-time breathing monitor on QNX OS 8.0">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1018"/>
+      <stop offset="1" stop-color="#111b27"/>
+    </linearGradient>
+    <linearGradient id="fadeA" x1="0" x2="1">
+      <stop offset="0" stop-color="#90bbff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#90bbff"/>
+    </linearGradient>
+    <linearGradient id="fadeB" x1="0" x2="1">
+      <stop offset="0" stop-color="#d7a4ff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#d7a4ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" rx="18" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1279" height="399" rx="18" fill="none" stroke="#2c394b"/>
+
+  <!-- chest (A) and abdomen (B) breathing traces: breathing, then flat -->
+  <path d="M40 150 C 85 95, 115 95, 160 150 S 235 205, 280 150 S 355 95, 400 150 S 475 205, 520 150 S 595 95, 640 150 S 715 205, 760 150 C 800 128, 830 136, 880 140 L 1240 140"
+        fill="none" stroke="url(#fadeA)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M40 250 C 85 185, 115 185, 160 250 S 235 315, 280 250 S 355 185, 400 250 S 475 315, 520 250 S 595 185, 640 250 S 715 315, 760 250 C 800 226, 830 232, 880 238 L 1240 238"
+        fill="none" stroke="url(#fadeB)" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- the moment QNX flags the flat signal -->
+  <line x1="1000" y1="104" x2="1000" y2="286" stroke="#90bbff" stroke-width="2" stroke-dasharray="6 6"/>
+  <circle cx="1000" cy="140" r="7" fill="#90bbff"/>
+  <circle cx="1000" cy="238" r="7" fill="#90bbff"/>
+  <rect x="908" y="300" width="184" height="34" rx="8" fill="#131d2b" stroke="#90bbff"/>
+  <text x="1000" y="322" text-anchor="middle" font-family="Liberation Mono, Menlo, monospace" font-size="14" font-weight="700" fill="#90bbff">FLAT · NURSE NOTIFIED</text>
+  <text x="1000" y="92" text-anchor="middle" font-family="Liberation Mono, Menlo, monospace" font-size="13" fill="#9dafc2">10 s flat → LED in µs</text>
+
+  <!-- title block -->
+  <text x="40" y="58" font-family="Open Sans, Segoe UI, Arial, sans-serif" font-size="40" font-weight="800" fill="#edf3fb">REFLEX Breath</text>
+  <text x="352" y="58" font-family="Open Sans, Segoe UI, Arial, sans-serif" font-size="20" fill="#9dafc2">hard real-time breathing monitor on QNX OS 8.0</text>
+  <text x="40" y="372" font-family="Liberation Mono, Menlo, monospace" font-size="14" fill="#90bbff">A · chest</text>
+  <text x="140" y="372" font-family="Liberation Mono, Menlo, monospace" font-size="14" fill="#d7a4ff">B · abdomen</text>
+  <text x="1240" y="372" text-anchor="end" font-family="Liberation Mono, Menlo, monospace" font-size="14" fill="#9dafc2">Raspberry Pi 4 · 2 × MPU-6500 · 100 Hz</text>
+</svg>

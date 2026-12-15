@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REFLEX Breath · respiratory interlock</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b1018;--card:#111b27;--ink:#edf3fb;--sub:#9dafc2;--line:#2c394b;--green:#65e5bf;--red:#ff927c;--gold:#f2c77c;--blue:#90bbff;--abd:#d7a4ff;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Open Sans",Arial,sans-serif}
+main{max-width:1480px;margin:auto;padding:0 2.5vw 18px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:64px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:19px;letter-spacing:.5px;margin-right:auto}
+.brand em{font-style:normal;font-weight:400;color:var(--sub);font-size:14px;margin-left:8px}
+small,.mono,code{font-family:"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+small{letter-spacing:1px;text-transform:uppercase;font-size:11px;font-weight:600;color:var(--sub)}
+label.subject{display:flex;align-items:center;gap:8px}
+input[type=text]{background:#0f1722;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 9px;font:14px "Open Sans",Arial,sans-serif;width:180px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font:600 12px "Liberation Mono",monospace}
+button{appearance:none;border:1px solid #36495d;border-radius:7px;padding:9px 13px;background:#1d2b3a;font:600 13px "Open Sans",Arial,sans-serif;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:hover:enabled{border-color:var(--green)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 18px;min-width:0}
+h2{font-size:15px;margin:0 0 8px;font-weight:600}p{margin:0;color:var(--sub)}
+#banner{margin:14px 0;border-radius:12px;padding:16px 20px;border:2px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+#bannerText{font-size:clamp(24px,3vw,38px);font-weight:750;letter-spacing:-.5px}
+#bannerSub{font-size:15px;color:var(--ink);opacity:.85;max-width:90ch}
+#banner.run{border-color:var(--green);background:#0f251f}#banner.run #bannerText{color:var(--green)}
+#banner.hold{border-color:var(--red);background:#2a1513}#banner.hold #bannerText{color:var(--red)}
+#banner.setup{border-color:#625332;background:#211d15}#banner.setup #bannerText{color:var(--gold)}
+#banner.ready{border-color:#3d5a85;background:#121d2c}#banner.ready #bannerText{color:var(--blue)}
+#banner.advisory{border-color:var(--gold);background:#251f12}#banner.advisory #bannerText{color:var(--gold)}
+#banner.minor{border-color:var(--blue);background:#131d2b}#banner.minor #bannerText{color:var(--blue)}
+.led{width:12px;height:12px;border-radius:50%;background:#253a4b;display:inline-block;vertical-align:-1px;margin-right:6px;border:1px solid #36495d}
+.led.on{background:var(--red);border-color:var(--red)}.led.on.minor{background:var(--blue);border-color:var(--blue)}
+a.pill{color:var(--ink);text-decoration:none}a.pill:hover{border-color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);gap:14px}
+.col{display:grid;gap:14px;align-content:start}
+li b{font-weight:600}
+.bar{height:6px;background:#253a4b;border-radius:6px;overflow:hidden;margin-top:6px;max-width:420px}.bar>div{height:100%;width:0;background:var(--gold)}
+#waves{width:100%;height:300px;display:block;cursor:crosshair}
+.wavehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#tip{min-height:18px;font:12px "Liberation Mono",monospace;color:var(--sub)}
+.pump{display:grid;gap:8px}
+#pumpState{font-size:30px;font-weight:750;letter-spacing:-.5px}
+.pump .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#ackBtn{position:relative;overflow:hidden;min-width:220px}
+#ackFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#ff927c44}
+#ackBtn span{position:relative}
+#resumeBtn,#beginBtn{background:var(--green);color:#0d241d;border-color:var(--green)}
+.vitals{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vital{display:grid;gap:4px;align-content:start}
+#rate{font-size:46px;font-weight:700;line-height:1}
+#spark{width:100%;height:42px;display:block}
+.ring{width:110px;height:110px}
+.chips{display:grid;gap:8px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chip b{font-weight:700}
+#events{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;display:grid;gap:2px}
+#events button{width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 4px;font:12px "Liberation Mono",monospace;color:var(--ink)}
+#events button.hold{color:var(--red)}#events button.alert,#events button.advisory{color:var(--gold)}#events button.sel{background:#1d2b3a}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+#ipcSpark{width:100%;height:70px;display:block;margin:4px 0 2px}
+.eng{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.eng div{display:grid;gap:2px}.eng code{font-size:17px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#replayBar{display:flex;gap:12px;align-items:center;margin-top:14px}#scrub{flex:1}
+footer{margin-top:16px;color:var(--sub);font-size:13px;text-align:center}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.grid>.col:last-child{order:-1}#waves{height:260px}}
+@media(max-width:520px){.vitals{grid-template-columns:1fr}input[type=text]{width:130px}#bannerText{font-size:24px}}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header>
+ <div class="brand">REFLEX Breath<em>respiratory interlock · QNX 8.0</em></div>
+ <label class="subject"><small>Subject</small><input type="text" id="subject" placeholder="Name (stays in this browser)" autocomplete="off"></label>
+ <a class="pill" id="nurseLink" href="/nurse" target="_blank" rel="noopener">Nurse station</a>
+ <span class="pill" id="conn">Connecting</span>
+ <button id="mute" aria-pressed="false">Sound on</button>
+</header>
+<div id="banner" class="setup" role="status" aria-live="polite"><div><div id="bannerText">Connecting</div><p id="bannerSub">Waiting for the first reply from the monitor.</p></div><small id="mode"></small></div>
+
+<div class="grid">
+<div class="col">
+ <section>
+  <div class="wavehead"><h2>Chest and abdomen · last 30 s</h2><div class="actions" style="margin:0"><button id="liveBtn" hidden>Back to live</button></div></div>
+  <canvas id="waves" aria-label="Chest and abdomen breathing waveforms, last 30 seconds"></canvas>
+  <p id="tip">Hover the waveforms for values. Breathing signal in degrees of tilt along each sensor's breathing direction.</p>
+ </section>
+ <section><h2>Event timeline</h2><ul id="events"><li><p>No events yet.</p></li></ul></section>
+</div>
+
+<div class="col">
+ <section class="pump" id="pumpCard">
+  <small id="pumpLabel">Simulated PCA pump · no medication</small>
+  <div id="pumpState">STANDBY</div>
+  <p id="pumpSub">The pump delivers only while monitoring passes every check on time.</p>
+  <div class="row"><button id="beginBtn" hidden>Start monitoring</button><button id="ackBtn" hidden><div id="ackFill"></div><span>Hold 2 s to acknowledge</span></button><button id="resumeBtn" hidden>Resume</button></div>
+  <p id="pumpNote" class="mono"></p>
+  <p id="notifyLine" class="mono"></p>
+  <p class="mono"><span class="led" id="ledDot"></span><span id="bedsideText">Bedside LED</span></p>
+ </section>
+ <section>
+  <div class="vitals">
+   <div class="vital"><small>Respiratory rate</small><div><span id="rate">—</span> <span class="mono">/min</span></div><canvas id="spark" aria-label="Respiratory rate, last 5 minutes"></canvas><p class="mono" id="rateNote">5-minute trend</p></div>
+   <div class="vital"><small>Since last breath</small>
+    <svg class="ring" viewBox="0 0 110 110" aria-label="Apnea timer"><circle cx="55" cy="55" r="44" fill="none" stroke="#253a4b" stroke-width="10"/><circle id="ring" cx="55" cy="55" r="44" fill="none" stroke="#65e5bf" stroke-width="10" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 55 55)" stroke-linecap="round"/><text id="ringText" x="55" y="60" text-anchor="middle" fill="#edf3fb" font-size="20" font-family="monospace">—</text></svg>
+    <p class="mono" id="ringNote">Pause at 10 s</p></div>
+   <div class="vital"><small>Chest–abdomen phase</small>
+    <svg viewBox="0 0 140 80" width="150" aria-label="Phase angle gauge"><path d="M15 70 A55 55 0 0 1 125 70" fill="none" stroke="#253a4b" stroke-width="10"/><line id="needle" x1="70" y1="70" x2="20" y2="70" stroke="#edf3fb" stroke-width="3" stroke-linecap="round"/><text x="10" y="80" fill="#9dafc2" font-size="9">0°</text><text x="118" y="80" fill="#9dafc2" font-size="9">180°</text></svg>
+    <p class="mono" id="phaseText">—</p></div>
+   <div class="vital"><small>Rolling correlation · 8 s</small><code id="corr" style="font-size:26px">—</code><p class="mono" id="obstrText">Pause if below −0.3 for 6 s</p></div>
+  </div>
+ </section>
+ <section id="qnx">
+  <div class="wavehead"><h2>QNX real-time</h2><small id="qUp">—</small></div>
+  <canvas id="ipcSpark" aria-label="Estimator request time, last 60 seconds, log scale"></canvas>
+  <p class="mono" id="qNote">Estimator request (MsgSend → reply), last 60 s · log scale · dashed line: 3 ms budget</p>
+  <div class="eng">
+   <div><small>Request now</small><code id="eIpc">—</code></div><div><small>Request p50 / p99 · 60 s</small><code id="eP">—</code></div>
+   <div><small>Worst request · all loops</small><code id="eMax">—</code></div><div><small>3 ms deadline misses</small><code id="eMiss">—</code></div>
+   <div><small>Effective priority</small><code id="ePrio">—</code></div><div><small>Channel policy</small><code id="ePolicy">—</code></div>
+   <div><small>Alarm → bedside LED</small><code id="eLed">—</code></div><div><small>Interlock evaluation max</small><code id="eEval">—</code></div>
+   <div><small>Loop period</small><code id="eGap">—</code></div><div><small>Laptop round trip</small><code id="eRtt">—</code></div>
+  </div>
+ </section>
+ <section class="chips"><small>Sensor quality</small><div class="chip" id="qA"><span style="color:var(--blue)">A · chest</span><span>—</span></div><div class="chip" id="qB"><span style="color:var(--abd)">B · abdomen</span><span>—</span></div></section>
+</div>
+</div>
+
+<div id="replayBar" hidden><button id="play">Play</button><input id="scrub" type="range" min="0" value="0" aria-label="Replay position"><code id="pos"></code></div>
+
+<details id="eng"><summary>Engineering · calibration and bench injections</summary>
+ <div class="eng">
+  <div><small>Frame (read + request)</small><code id="eFrame">—</code></div><div><small>Sensors</small><code id="eImu">—</code></div>
+  <div><small>Bedside GPIO</small><code id="eBed">—</code></div>
+ </div>
+ <p class="mono" id="eCal">Calibration: not yet.</p>
+ <div class="actions" id="inject"><button id="drop">Sensor loss</button><button id="delay">Delay 6 ms</button><button id="burst">P20 burst</button><button id="silence">Link gap</button><button id="hold">Manual pause</button><button id="reset">Re-learn pattern</button></div>
+ <div class="actions" id="synth"><button id="apnea">Synthetic apnea</button><button id="obstruct">Synthetic see-saw</button><button id="slow">Synthetic slow breathing</button><button id="shallow">Synthetic shallow breathing</button><button id="normal">Normal breathing</button><button id="press">Bedside button (virtual press)</button></div>
+</details>
+<footer>Bench demonstrator · simulated pump · not a medical device</footer>
+</main>
+<script>
+const config=/*CONFIG*/, rows=config.rows, $=id=>document.getElementById(id);
+const C={green:'#65e5bf',red:'#ff927c',gold:'#f2c77c',blue:'#90bbff',abd:'#d7a4ff',sub:'#9dafc2',line:'#2c394b'};
+const WINDOW_S=30, APNEA_S=10;
+let R={}, W=[], widx=0, rateHist=[], events=[], focus=null, hover=null, holds=0, muted=false, audio=null, dirty=true;
+const HOLDTEXT={APNEA:'No completed breath for 10 s.',OBSTRUCTION:'Chest and abdomen moved in opposition (see-saw) for 6 s.',BRADYPNEA:'Fewer than 8 breaths per minute over 30 s.',
+ SENSOR:'A sensor stopped giving a valid reading, or moved over 70° from where monitoring started. Acknowledging re-learns the breathing pattern there.',DEADLINE:'The estimator request took longer than 3 ms.',STALE:'A sample arrived late.',LINK:'Fresh requests from the console stopped for 250 ms.',
+ MANUAL:'Paused by hand.',OFFLINE:'The monitor process ended. Restart the session.',CONNECTING:'Waiting for the monitor.'};
+const HINT={MOTION:'Movement detected: keep still. This step restarted.',SENSOR:'A reading was rejected (implausible or not read). This step restarted.',
+ MOVED:'A sensor moved more than 70° from where monitoring started.',LEARNED:'Breathing pattern learned: see-saw, slow and shallow checks are now on.'};
+const HIGH=['APNEA','OBSTRUCTION','BRADYPNEA'];
+const orient=i=>i<20?'flat, chip up':i<70?'tilted '+Math.round(i)+'° from flat':i<110?'upright ('+Math.round(i)+'° from flat)':'chip facing down';
+const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmt=(v,d=1)=>v===undefined||v===null||v<0?'—':Number(v).toFixed(d);
+
+/* ---------- sound ---------- */
+function ensureAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch{}}if(audio&&audio.state==='suspended')audio.resume()}
+document.addEventListener('pointerdown',ensureAudio);document.addEventListener('keydown',ensureAudio);
+/* Alarm sounds after IEC 60601-1-8 burst shapes: high priority 10 pulses (3+2, 3+2), medium 3 pulses. */
+const BURST={high:{f:960,at:[0,.125,.25,.5,.625,1,1.125,1.25,1.5,1.625],every:10000},medium:{f:660,at:[0,.2,.4],every:15000},
+ advisory:{f:520,at:[0,.2,.4],every:30000}};
+let soundKey='',soundAt=0;
+function play(p){
+ if(muted||!audio||rows)return;
+ for(const d of p.at){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;
+  o.frequency.value=p.f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.1);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.12)}
+}
+function alarmSound(r){
+ if(r.notify===1){soundKey='';return}   /* notify-only demo: the nurse station sounds, not this screen */
+ const hold=r.state==='HOLD'&&!['OFFLINE','CONNECTING'].includes(r.reason);
+ const kind=hold?(HIGH.includes(r.reason)?'high':'medium'):r.state==='RUN'&&r.advisory?'advisory':'';
+ const key=kind&&kind+(r.reason||r.advisory),now=performance.now();
+ if(!kind){soundKey='';return}
+ if(key!==soundKey||now-soundAt>=BURST[kind].every){soundKey=key;soundAt=now;play(BURST[kind])}
+}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',String(muted))};
+
+/* ---------- subject name stays in this browser ---------- */
+$('subject').value=localStorage.getItem('reflexb-subject')||'';
+$('subject').oninput=()=>localStorage.setItem('reflexb-subject',$('subject').value);
+
+/* ---------- rendering ---------- */
+function banner(r){
+ const b=$('banner'),st=r.state,stage=r.stage;
+ let cls='setup',text='',sub='';
+ if(r.notify===1){   /* notify-only demo: no pump, nothing pauses */
+  if(st==='HOLD'){text='NOT CONNECTED · '+(r.reason||'');sub=HOLDTEXT[r.reason]||''}
+  else if(st==='RUN'&&r.advisory){cls='minor';text='MINOR NOTIFICATION · BREATHING SIGNAL FLAT';
+   sub='No breathing movement for '+Math.round(r.flat_s||0)+' s. QNX sent a low-priority notification to the nurse station. It clears when breathing movement returns.'}
+  else if(st==='RUN'){cls='run';text='MONITORING';sub='Breathing signal live from both sensors. If it stays flat for 10 s, QNX sends a minor notification to the nurse station.'}
+  else{text='NOT MONITORING YET';sub='Press the bedside button once or Start monitoring.'}}
+ else if(st==='RUN'&&r.advisory){cls='advisory';text='MONITORING · SHALLOW BREATHING';
+  sub='Advisory: breaths under half the calibrated size for 10 s. The pump keeps delivering; the nurse has been notified.'}
+ else if(st==='HOLD'){cls='hold';text='PUMP PAUSED · '+(r.reason||'LINK');
+  sub=(HOLDTEXT[r.reason]||'')+(r.reason==='OFFLINE'||r.reason==='CONNECTING'?'':r.reason==='MANUAL'?' Press the bedside button once to resume.':' Latched: press the bedside button once (or hold Acknowledge 2 s), then press again to resume.')}
+ else if(st==='RUN'&&!r.calib){cls='run';text='MONITORING · learning breathing pattern';
+  sub='Apnea, sensor and timing checks are on. See-saw, slow and shallow checks switch on after 3 clean breaths'+(r.hint?' ('+r.hint+')':'')+'.'}
+ else if(st==='RUN'){cls='run';text='MONITORING';sub=r.hint==='LEARNED'?HINT.LEARNED:'Breathing checks pass on time. The simulated pump is delivering.'}
+ else if(st==='READY'){cls='ready';text='PUMP STOPPED';
+  sub=r.refused?'Not started: '+r.refused+'.':(r.ack?'Acknowledged '+r.ack+'. ':'')+'Press the bedside button once (LED steady) or Resume, once breathing is seen.'+(r.calib?'':' The breathing pattern is being learned again.')}
+ else{text='NOT MONITORING YET';
+  sub=HINT[r.hint]||r.hint||'Press the bedside button once or Start monitoring. There is no setup step.'}
+ b.className=cls;$('bannerText').textContent=text;$('bannerSub').textContent=sub;
+ $('mode').textContent=({HOST_SYNTH:'Laptop rehearsal · synthetic breathing',QNX_SYNTH:'QNX · synthetic breathing',QNX_IMU:'QNX · two sensors'}[r.mode]||'')+(rows?' · replay':'');
+}
+function setup(r){$('beginBtn').hidden=!!rows||r.stage!=='PLACE'||r.state==='HOLD'}
+function pump(r){
+ const st=r.state,since=r.held_s||0,nm=r.notify===1;
+ let text='STANDBY',color=C.sub,sub='The pump delivers only while monitoring passes every check on time.';
+ $('pumpLabel').textContent=nm?'Nurse notifications':'Simulated PCA pump · no medication';
+ if(nm){text=st==='RUN'?(r.advisory?'MINOR NOTIFICATION':'ALL CLEAR'):'STANDBY';color=st!=='RUN'?C.sub:r.advisory?C.blue:C.green;
+  sub='QNX notifies the nurse station the moment the breathing signal has been flat for 10 s.'}
+ else if(st==='RUN'){text='DELIVERING';color=C.green;sub='Simulated dose '+fmt(r.dose,4)+' units · 2 units/h simulated'}
+ else if(st==='HOLD'){text='PAUSED';color=C.red;sub=(r.reason||'LINK')+' · paused for '+mmss(since)+(r.target_state==='HOLD'?' (latched by the monitor)':'')}
+ else if(st==='READY'&&r.ack){text='PAUSED';color=C.gold;sub='Acknowledged '+r.ack+'. Press Resume when breathing is steady.'}
+ $('pumpState').textContent=text;$('pumpState').style.color=color;$('pumpSub').textContent=sub;
+ $('ackBtn').hidden=rows||nm||st!=='HOLD'||r.reason==='OFFLINE';
+ $('resumeBtn').hidden=rows||nm||st!=='READY';
+ $('pumpNote').textContent=r.refused&&st==='READY'?'Resume refused: '+r.refused:'';
+ const open=(r.alerts||[]).filter(a=>a.resolved_ms==null),a=open[open.length-1],ago=ms=>Math.max(0,Math.round(((r.host_now||r.host_ms||0)-ms)/1000))+' s ago';
+ $('notifyLine').textContent=a?'Nurse notified '+ago(a.raised_ms)+' · '+(a.claimed_ms!=null?'nurse responding':a.escalated_ms!=null?'escalated to warden':'awaiting response')+
+  (a.led_us!=null&&a.led_us>=0?' · QNX detection → bedside LED '+a.led_us+' µs':''):'';
+ $('ledDot').className='led'+(r.led?' on':'')+(nm?' minor':'');
+ const next=nm?(st==='RUN'?(r.advisory?'LED slow flash · press the button to acknowledge':'LED blinks every 2 s'):'LED off'):st==='HOLD'?(r.reason==='MANUAL'?'LED steady · press the button to resume':'LED flashing · press the button to acknowledge'):
+  st==='READY'?'LED steady · press the button to start':st==='RUN'?(r.advisory?'LED slow flash · press the button to stop':'LED blinks every 2 s · press the button to stop'):'LED off · press the button to start monitoring';
+ $('bedsideText').textContent=r.bedside&&r.bedside!=='none'?(r.button_stuck?'Bedside button reads pressed all the time: check its wiring with the Pi powered off (on-screen controls still work)':(r.button?'Button pressed':next)+(r.press_act?' · last press: '+r.press_act:'')):'Bedside LED (no GPIO)';
+ $('bedsideText').style.color=r.button_stuck?C.gold:'';
+}
+function vitals(r){
+ const live=r.stage==='READY'||r.stage==='RUN';
+ $('rate').textContent=live&&r.rate>0?r.rate.toFixed(1):'—';
+ $('rateNote').textContent=live&&!(r.rate>0)?'Measuring: needs two breaths':'5-minute trend';
+ const a=live?Math.min(APNEA_S,r.apnea||0):0;
+ $('ring').setAttribute('stroke-dashoffset',String(276.5*(1-a/APNEA_S)));
+ $('ring').setAttribute('stroke',a>=APNEA_S?(r.notify===1?C.blue:C.red):a>=5?C.gold:C.green);
+ $('ringText').textContent=live?a.toFixed(1)+' s':'—';
+ const ph=live?r.phase:-1,ang=Math.PI*(1-Math.max(0,ph)/180);
+ $('needle').setAttribute('x2',String(70+50*Math.cos(ang)));$('needle').setAttribute('y2',String(70-50*Math.sin(ang)));
+ $('needle').setAttribute('stroke',ph<0?C.line:ph>=135?C.red:ph>=60?C.gold:C.green);
+ $('phaseText').textContent=ph<0?'needs 3 breaths':Math.round(ph)+'° · '+(ph<45?'in step':ph<135?'out of step':'see-saw');
+ $('corr').textContent=live?(r.corr>=0?'+':'')+r.corr.toFixed(2):'—';$('corr').style.color=live&&r.corr<-0.3?C.red:C.ink||'#edf3fb';
+ $('ringNote').textContent=r.notify===1?'Nurse notified at 10 s with no breathing movement':'Pause at 10 s';
+ $('obstrText').textContent=r.notify===1?'Chest–abdomen coordination':r.obstr>0?'Below −0.3 with effort for '+r.obstr.toFixed(1)+' s (pause at 6 s)':'Pause if below −0.3 for 6 s';
+ for(const [k,id] of [[0,'qA'],[1,'qB']]){
+  const q=(r.q||[])[k]||'—',col=q==='Good'?C.green:q==='Fair'?C.gold:C.red;
+  $(id).lastElementChild.innerHTML='';const b=document.createElement('b');b.textContent=q;b.style.color=col;
+  const t=document.createElement('span');t.textContent=' · '+((r.qr||[])[k]||'')+(r.qx?' · ratio '+r.qx[k].toFixed(0):'');
+  $(id).lastElementChild.append(b,t);$(id).style.borderColor=col+'66';
+ }
+}
+function engineering(r){
+ const qs=r.qstats||{},us=v=>v==null?'—':v>=1000?(v/1000).toFixed(2)+' ms':v+' µs';
+ $('eIpc').textContent=r.ipc!==undefined?us(r.ipc):'—';$('eFrame').textContent=r.frame!==undefined?r.frame+' µs':'—';
+ $('eP').textContent=qs.p50!=null?us(qs.p50)+' / '+us(qs.p99):'—';$('eLed').textContent=qs.led_us!=null?qs.led_us+' µs (last alarm)':'no alarm yet';
+ $('eGap').textContent=r.gap?(r.gap/1000).toFixed(1)+' ms (100 Hz)':'—';
+ $('qUp').textContent=r.seq?(r.seq.toLocaleString()+' loops'+(qs.uptime_s!=null?' · '+mmss(qs.uptime_s):'')):'—';
+ $('eMiss').textContent=r.misses!==undefined?r.misses+' of '+(r.seq||0).toLocaleString()+' loops':'—';$('ePrio').textContent=r.priority?'P'+r.priority+(r.policy==='inherit'?' · inherited':''):'n/a (laptop)';
+ $('ePolicy').textContent=r.mode==='HOST_SYNTH'?'none (laptop)':r.policy||'—';$('eMax').textContent=r.max!==undefined?us(r.max):'—';
+ $('eRtt').textContent=r.rtt!==undefined?r.rtt+' ms':'—';$('eImu').textContent=(r.imu||'—')+(r.incl&&r.seq?' · A '+orient(r.incl[0])+', B '+orient(r.incl[1]):'');
+ $('eEval').textContent=r.eval_us!==undefined?r.eval_us+' µs':'—';$('eBed').textContent=r.bedside||'—';
+ const c=r.calib;
+ $('eCal').textContent=c?'Calibration: breathing direction A '+c.dir[0].toFixed(0)+'°, B '+c.dir[1].toFixed(0)+'° from pitch (explains '+Math.round(c.explained[0]*100)+'% / '+Math.round(c.explained[1]*100)+
+  '%) · swing A '+c.amp[0].toFixed(2)+'°, B '+c.amp[1].toFixed(2)+'° · rate '+c.rate.toFixed(1)+'/min · correlation '+c.corr.toFixed(2)+(c.flip?' · B polarity flipped':'')+
+  ' · gyro bias A '+c.bias[0].map(x=>x.toFixed(2)).join('/')+', B '+c.bias[1].map(x=>x.toFixed(2)).join('/')+' °/s':'Calibration: not yet.';
+ $('burst').hidden=r.mode==='HOST_SYNTH';$('synth').hidden=r.mode==='QNX_IMU';
+ if(rows){$('inject').hidden=$('synth').hidden=true}
+}
+function timeline(list){
+ if(list.length===holds&&events.length===list.length&&!dirty)return;
+ holds=list.filter(e=>e.kind==='hold').length;events=list;
+ const ul=$('events');ul.innerHTML='';
+ if(!list.length){ul.innerHTML='<li><p>No events yet.</p></li>';return}
+ [...list].reverse().forEach(e=>{const li=document.createElement('li'),b=document.createElement('button');
+  b.className=e.kind+(focus&&focus.seq===e.seq?' sel':'');b.textContent=mmss(e.host_ms/1000)+'  ·  loop '+e.seq+'  ·  '+e.text+(e.repeats?' (×'+e.repeats+')':'');
+  b.onclick=()=>{focus=e;dirty=true;$('liveBtn').hidden=!!rows;if(rows)jumpToSeq(e.seq);timeline(events)};li.append(b);ul.append(li)});
+}
+function update(r){
+ R=r;banner(r);setup(r);pump(r);vitals(r);engineering(r);alarmSound(r);dirty=true;
+ const live=!rows;
+ $('conn').textContent=rows?'Replay':r.reason==='OFFLINE'?'Offline':r.ttl>0?'Live':'Link stale';
+ $('conn').style.borderColor=rows?C.line:r.ttl>0?C.green:C.red;$('conn').style.color=rows?C.sub:r.ttl>0?C.green:C.red;
+ if(live&&r.ipc!==undefined&&r.host_ms!==(ipcHist.length?ipcHist[ipcHist.length-1].ms:-1)){ipcHist.push({ms:r.host_ms,v:r.ipc});
+  while(ipcHist.length&&ipcHist[0].ms<r.host_ms-60000)ipcHist.shift()}
+ if(live&&r.rate>0&&(!rateHist.length||r.host_ms-rateHist[rateHist.length-1].ms>=1000)){rateHist.push({ms:r.host_ms,rate:r.rate});while(rateHist.length>300)rateHist.shift()}
+}
+
+/* ---------- waveform ---------- */
+function surface(id){const c=$(id),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=w*d;c.height=h*d}
+ const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return [g,w,h]}
+function draw(){
+ const [g,w,h]=surface('waves'),left=56,right=w-8,lanes=[{k:1,name:'A · chest',col:C.blue},{k:2,name:'B · abdomen',col:C.abd}];
+ const lastSeq=W.length?W[W.length-1][1]:0;
+ const endSeq=focus?Math.min(lastSeq,focus.seq+WINDOW_S*100/2):lastSeq,startSeq=endSeq-WINDOW_S*100;
+ const x=s=>left+(right-left)*(s-startSeq)/(WINDOW_S*100);
+ const vis=W.filter(p=>p[1]>=startSeq&&p[1]<=endSeq);
+ const lh=(h-24)/2;
+ lanes.forEach((L,i)=>{
+  const top=6+i*lh,mid=top+lh/2,cal=R.calib?R.calib.amp[i]:0;
+  let span=cal?cal*0.9:Math.max(0.05,...vis.map(p=>Math.abs(p[L.k+1]||0)))*1.25;
+  if(!isFinite(span)||span<=0)span=0.05;
+  g.strokeStyle=C.line;g.lineWidth=1;g.beginPath();g.moveTo(left,mid);g.lineTo(right,mid);g.stroke();
+  g.fillStyle=L.col;g.font='600 12px "Open Sans",Arial';g.fillText(L.name,left+4,top+14);
+  g.fillStyle=C.sub;g.font='11px monospace';g.textAlign='right';g.fillText('+'+span.toFixed(2)+'°',left-6,top+12);g.fillText('−'+span.toFixed(2)+'°',left-6,top+lh-4);g.textAlign='left';
+  g.strokeStyle=L.col;g.lineWidth=1.8;g.beginPath();let pen=false,prev=null;
+  for(const p of vis){const X=x(p[1]),Y=mid-(p[L.k+1]/span)*(lh/2-4);
+   if(prev!==null&&p[1]-prev>40)pen=false;pen?g.lineTo(X,Y):g.moveTo(X,Y);pen=true;prev=p[1]}
+  g.stroke();
+ });
+ for(const e of events){if(e.seq<startSeq||e.seq>endSeq)continue;const X=x(e.seq);
+  g.strokeStyle=e.kind==='hold'?C.red:'#9dafc288';g.lineWidth=focus&&focus.seq===e.seq?3:1;g.setLineDash(e.kind==='hold'?[]:[4,4]);
+  g.beginPath();g.moveTo(X,4);g.lineTo(X,h-18);g.stroke();g.setLineDash([])}
+ g.fillStyle=C.sub;g.font='11px monospace';
+ for(let s=0;s<=WINDOW_S;s+=w<600?10:5){const X=left+(right-left)*s/WINDOW_S;g.fillText((s-WINDOW_S)+' s',Math.min(X,right-30),h-4)}
+ if(hover!==null&&vis.length){const seq=startSeq+(hover-left)/(right-left)*WINDOW_S*100;
+  let best=vis[0];for(const p of vis)if(Math.abs(p[1]-seq)<Math.abs(best[1]-seq))best=p;
+  const X=x(best[1]);g.strokeStyle='#edf3fb88';g.beginPath();g.moveTo(X,4);g.lineTo(X,h-18);g.stroke();
+  $('tip').textContent=((best[1]-endSeq)/100).toFixed(1)+' s · loop '+best[1]+' · A '+best[2].toFixed(3)+'° · B '+best[3].toFixed(3)+'°'}
+}
+$('waves').onmousemove=e=>{const r=$('waves').getBoundingClientRect();hover=e.clientX-r.left;dirty=true};
+$('waves').onmouseleave=()=>{hover=null;dirty=true;$('tip').textContent='Hover the waveforms for values. Breathing signal in degrees of tilt along each sensor\'s breathing direction.'};
+$('liveBtn').onclick=()=>{focus=null;$('liveBtn').hidden=true;dirty=true;timeline(events)};
+function spark(){
+ const [g,w,h]=surface('spark');if(rateHist.length<2)return;
+ const t1=rateHist[rateHist.length-1].ms,t0=t1-300000,hi=Math.max(30,...rateHist.map(p=>p.rate));
+ g.strokeStyle=C.line;g.beginPath();const y8=h-2-(8/hi)*(h-4);g.moveTo(0,y8);g.lineTo(w,y8);g.stroke();
+ g.strokeStyle=C.green;g.lineWidth=1.6;g.beginPath();
+ rateHist.forEach((p,i)=>{const X=w*(p.ms-t0)/300000,Y=h-2-(p.rate/hi)*(h-4);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
+}
+let ipcHist=[];
+function ipcSpark(){   /* log scale 1 µs .. 10 ms; dashed line at the 3 ms budget */
+ const [g,w,h]=surface('ipcSpark');if(ipcHist.length<2)return;
+ const t1=ipcHist[ipcHist.length-1].ms,t0=t1-60000,Y=v=>h-3-(Math.log10(Math.max(1,v))/4)*(h-6);
+ g.setLineDash([4,4]);g.strokeStyle=C.red;g.beginPath();g.moveTo(0,Y(3000));g.lineTo(w,Y(3000));g.stroke();g.setLineDash([]);
+ g.fillStyle=C.sub;g.font='10px monospace';g.fillText('3 ms',4,Y(3000)-3);g.fillText('10 µs',4,Y(10)-3);
+ g.strokeStyle=C.line;g.beginPath();g.moveTo(0,Y(10));g.lineTo(w,Y(10));g.stroke();
+ g.strokeStyle=C.green;g.lineWidth=1.4;g.beginPath();
+ ipcHist.forEach((p,i)=>{const X=w*(p.ms-t0)/60000;i?g.lineTo(X,Y(p.v)):g.moveTo(X,Y(p.v))});g.stroke();
+}
+function frame(){if(dirty){draw();spark();ipcSpark();dirty=false}requestAnimationFrame(frame)}
+window.onresize=()=>{dirty=true};
+
+/* ---------- controls ---------- */
+async function send(cmd){
+ try{const res=await fetch('/do/'+cmd,{method:'POST',headers:{'X-Reflex':config.token}});
+  if(!res.ok){const e=await res.json().catch(()=>({}));$('pumpNote').textContent='Not sent: '+(e.error||'rejected')}}catch{$('pumpNote').textContent='Not sent: console unreachable'}
+}
+for(const id of ['drop','delay','burst','silence','hold','reset','apnea','obstruct','slow','shallow','normal','press'])$(id).onclick=()=>send(id);
+$('beginBtn').onclick=()=>send('begin');$('resumeBtn').onclick=()=>send('arm');
+(function(){ /* Acknowledge: press and hold 2 s (pointer or Space/Enter). */
+ let t0=0,timer=null;const btn=$('ackBtn'),fill=$('ackFill');
+ const tick=()=>{const p=Math.min(1,(performance.now()-t0)/2000);fill.style.width=(p*100)+'%';if(p>=1){stop();send('ack')}else timer=requestAnimationFrame(tick)};
+ const start=e=>{if(timer)return;if(e.type==='keydown'&&e.key!==' '&&e.key!=='Enter')return;e.preventDefault();t0=performance.now();timer=requestAnimationFrame(tick)};
+ const stop=()=>{if(timer)cancelAnimationFrame(timer);timer=null;fill.style.width='0'};
+ btn.addEventListener('pointerdown',start);btn.addEventListener('keydown',start);
+ for(const ev of ['pointerup','pointerleave','pointercancel','keyup','blur'])btn.addEventListener(ev,stop);
+})();
+
+/* ---------- live polling or replay ---------- */
+async function poll(){
+ try{const res=await fetch('/state?w='+widx,{cache:'no-store'});if(!res.ok)throw Error();
+  const r=await res.json();
+  for(const p of r.waves||[])if(p[0]>=widx)W.push(p);
+  widx=r.widx;if(W.length>7500)W.splice(0,W.length-7500);
+  update(r);timeline(r.events||[]);
+ }catch{update({...R,state:'HOLD',reason:'OFFLINE',ttl:0})}
+ setTimeout(poll,60)
+}
+let allW=[],ix=0,playing=false,playStart=0;
+function jump(i){
+ ix=Math.max(0,Math.min(rows.length-1,i));const r=rows[ix];
+ $('scrub').value=ix;$('pos').textContent=mmss(r.host_ms/1000)+' / '+mmss(rows[rows.length-1].host_ms/1000);
+ let lo=0,hi=allW.length;while(lo<hi){const m=(lo+hi)>>1;if(allW[m][4]<=ix)lo=m+1;else hi=m}W=allW.slice(Math.max(0,lo-3000),lo);
+ rateHist=[];for(let j=0;j<=ix;j++){const q=rows[j];if((q.stage==='READY'||q.stage==='RUN')&&q.rate>0&&(!rateHist.length||q.host_ms-rateHist[rateHist.length-1].ms>=1000))rateHist.push({ms:q.host_ms,rate:q.rate})}
+ rateHist=rateHist.slice(-300);
+ ipcHist=[];for(let j=ix;j>=0&&rows[j].host_ms>=r.host_ms-60000;j--)ipcHist.unshift({ms:rows[j].host_ms,v:rows[j].ipc});
+ update(r);dirty=true;
+}
+function jumpToSeq(seq){let i=rows.findIndex(r=>r.seq>=seq);if(i<0)i=rows.length-1;focus=null;jump(i)}
+function play(on){playing=on;$('play').textContent=on?'Pause':'Play';playStart=performance.now()-rows[ix].host_ms}
+function animate(t){if(playing){let j=ix;while(j+1<rows.length&&rows[j+1].host_ms<=t-playStart)j++;if(j!==ix)jump(j);if(ix===rows.length-1)play(false)}requestAnimationFrame(animate)}
+if(rows){
+ $('replayBar').hidden=false;$('scrub').max=rows.length-1;
+ rows.forEach((r,i)=>(r.wave||[]).forEach(p=>allW.push([0,p[0],p[1],p[2],i])));
+ $('nurseLink').hidden=true;
+ const ev=config.events?config.events.slice():[];let prev=null;
+ const LBL={begin:'Setup started',reset:'Setup restarted',arm:'Start / Resume',ack:'Acknowledged',hold:'Manual pause',drop:'Injection · sensor loss',delay:'Injection · delay 6 ms',burst:'Injection · P20 burst',silence:'Injection · link gap 700 ms',apnea:'Synthetic · apnea',obstruct:'Synthetic · see-saw breathing',slow:'Synthetic · slow breathing',shallow:'Synthetic · shallow breathing',normal:'Synthetic · normal breathing',press:'Bedside button pressed (virtual)'};
+ const add=e=>{const l=ev[ev.length-1];if(l&&l.text===e.text&&e.host_ms-l.host_ms<5000){l.repeats=(l.repeats||1)+1}else ev.push(e)};
+ if(!config.events)for(const r of rows){if(r.cmd&&r.cmd!=='poll')add({host_ms:r.host_ms,seq:r.seq,kind:'action',text:(LBL[r.cmd]||r.cmd)+(r.refused?' · refused: '+r.refused:'')});
+  if(r.state==='HOLD'&&(!prev||prev.state!=='HOLD'||prev.reason!==r.reason))add({host_ms:r.host_ms,seq:r.trip||r.seq,kind:'hold',text:'PUMP PAUSED · '+(r.reason||'LINK')});prev=r}
+ holds=-1;timeline(ev);holds=ev.filter(e=>e.kind==='hold').length;
+ $('scrub').oninput=()=>{play(false);jump(+$('scrub').value)};$('play').onclick=()=>{if(ix===rows.length-1)jump(0);play(!playing)};
+ const firstHold=rows.findIndex(r=>r.state==='HOLD');jump(firstHold>0?firstHold:rows.length-1);requestAnimationFrame(animate);
+}else poll();
+requestAnimationFrame(frame);
+</script></body></html>
