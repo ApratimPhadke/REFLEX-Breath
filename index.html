@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REFLEX Breath: a hard real-time breathing monitor on QNX OS 8.0</title>
+<meta name="description" content="REFLEX Breath watches chest and abdomen breathing at 100 Hz on QNX OS 8.0 and notifies the nurse the moment breathing goes flat. Detection to bedside LED in 6 to 26 microseconds, measured on a Raspberry Pi 4.">
+<meta name="reflex-repo" content="https://github.com/ApratimPhadke/REFLEX-Breath">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav__bar">
+    <a class="wordmark" href="#top">REFLEX Breath</a>
+    <nav class="nav__links" aria-label="Sections">
+      <a class="nav__link" href="#measured">Measured</a>
+      <a class="nav__link" href="#how">How it works</a>
+      <a class="nav__link" href="#run">Run it</a>
+      <a class="btn btn--small" href="#run" data-repo="">View on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-title">Breathing, watched in microseconds.</h1>
+        <p class="lead">QNX notifies the nurse the moment breathing goes flat.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="#run">Run it</a>
+          <a class="btn" href="#run" data-repo="">View on GitHub</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="docs/images/site/hero-dashboard.png" width="1330" height="980" fetchpriority="high"
+             alt="REFLEX Breath dashboard while monitoring: chest and abdomen waveforms, 11.2 breaths per minute, both sensors Good, and the QNX real-time panel">
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="flat-title">
+    <div class="container">
+      <div class="section__head">
+        <h2 id="flat-title">Ten still seconds, one notification.</h2>
+        <p>Two motion sensors, one on the chest and one on the abdomen. When both go quiet, QNX raises the alert itself.</p>
+      </div>
+      <div class="pair">
+        <figure class="pair__pane">
+          <img src="docs/images/site/waves-breathing.png" width="828" height="378" loading="lazy"
+               alt="Chest and abdomen waveforms breathing steadily">
+          <figcaption class="pair__meta">
+            <span class="pair__label">Breathing, both sensors Good</span>
+            <span class="reading reading--s">11.2 /min</span>
+          </figcaption>
+        </figure>
+        <figure class="pair__pane">
+          <img src="docs/images/site/waves-flat.png" width="828" height="378" loading="lazy"
+               alt="The same waveforms going flat after the last breath">
+          <figcaption class="pair__meta">
+            <span class="pair__label pair__label--alert">Flat, nurse notified after</span>
+            <span class="reading reading--s">10.0 s</span>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="note">There is no calibration step. Monitoring starts 0.04 s after the monitor connects and learns the breathing pattern from the first three breaths. Screens on this page were recorded from QNX on the Pi, with generated breathing.</p>
+    </div>
+  </section>
+
+  <section class="section band" id="measured" aria-labelledby="measured-title">
+    <div class="container measure">
+      <div class="measure__lead">
+        <h2 id="measured-title">Measured on the Pi, not modelled.</h2>
+        <span class="reading">6 to 26 µs</span>
+        <p>From detecting a flat signal to writing the bedside LED, across 22 alerts.</p>
+        <span class="measured">Raspberry Pi 4, QNX OS 8.0</span>
+      </div>
+      <div class="panel">
+        <table class="record">
+          <caption>Recorded on the target, every figure from a real run</caption>
+          <tbody>
+            <tr><th scope="row">Estimator request, MsgSend to reply</th><td class="measured">median 10 µs, p99 13 µs</td></tr>
+            <tr><th scope="row">Effective priority of the estimator</th><td class="measured">P30, inherited</td></tr>
+            <tr><th scope="row">Same request during a P20 CPU burst</th><td class="measured">13 µs</td></tr>
+            <tr><th scope="row">Worst check in a 10 ms loop</th><td class="measured">145 µs</td></tr>
+            <tr><th scope="row">Deadline misses, both injected on purpose</th><td class="measured">2 in 25,129 loops</td></tr>
+            <tr><th scope="row">Automated end-to-end check</th><td class="measured">7 of 7 passed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section__head">
+        <h2 id="how-title">Built on QNX message passing.</h2>
+        <p>Priority inheritance keeps every reply on time, even when other work competes for the CPU.</p>
+      </div>
+      <div class="split">
+        <ol class="trail">
+          <li><span class="measured">P30, 100 Hz</span><div><h3>Monitor loop</h3><p>Reads both sensors over I²C and finds every breath.</p></div></li>
+          <li><span class="measured">P14, runs at P30</span><div><h3>Estimator</h3><p>Answers each MsgSend with the caller’s priority.</p></div></li>
+          <li><span class="measured">Pulse at P29</span><div><h3>Notifier</h3><p>Writes the LED on its own core, so the loop never waits.</p></div></li>
+          <li><span class="measured">Laptop</span><div><h3>Console</h3><p>Streams telemetry to the dashboard and the nurse station.</p></div></li>
+        </ol>
+        <figure class="shot">
+          <img src="docs/images/site/qnx-panel.png" width="473" height="332" loading="lazy"
+               alt="QNX real-time panel: estimator request latency on a log scale against the 3 ms budget, effective priority P30 inherited">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="nurse-title">
+    <div class="container wide">
+      <div class="section__head section__head--tight">
+        <h2 id="nurse-title">Every alert reaches the nurse station.</h2>
+        <p>Priority, age and QNX timing on each notification. One press of the bedside button acknowledges it.</p>
+      </div>
+      <figure class="shot">
+        <img src="docs/images/site/nurse.png" width="1200" height="572" loading="lazy"
+             alt="Nurse station showing a FLAT notification from QNX, detection to bedside LED in 19 microseconds, and the alert history">
+      </figure>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="needs-title">
+    <div class="container">
+      <div class="section__head">
+        <h2 id="needs-title">What it runs on.</h2>
+        <p>Nothing is installed on the Pi. One binary runs from /tmp for each session.</p>
+      </div>
+      <ul class="needs">
+        <li><strong>Raspberry Pi 4</strong><span>QNX OS 8.0, reachable over SSH</span></li>
+        <li><strong>Two motion sensors</strong><span>MPU-6500 or MPU-6050, on the chest and the abdomen</span></li>
+        <li><strong>Bedside LED and button</strong><span>GPIO17 and GPIO27, through the QNX GPIO resource manager, no root</span></li>
+        <li><strong>A laptop</strong><span>Python 3.10 and a browser, no packages to install</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="run" aria-labelledby="run-title">
+    <div class="container run">
+      <div class="run__text">
+        <h2 id="run-title">Run it in two commands.</h2>
+        <pre class="code"><code><span class="prompt">$ </span>export PI=qnxpi
+<span class="prompt">$ </span>bash breath.sh</code></pre>
+        <p>It builds if needed, starts monitoring on QNX and opens the dashboard and the nurse station.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="#run" data-repo="">View on GitHub</a>
+          <a class="btn" href="#run" data-repo="#readme">Read the guide</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="docs/images/site/close-flat.png" width="1330" height="560" loading="lazy"
+             alt="Dashboard with the minor notification banner: breathing signal flat, nurse notified">
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p class="footer__mast">REFLEX Breath</p>
+    <div class="footer__row">
+      <div class="footer__links">
+        <a class="link" href="#run" data-repo="">GitHub</a>
+        <a class="link" href="#measured">Measured</a>
+        <a class="link" href="#how">How it works</a>
+      </div>
+      <p class="footer__legal">Bench prototype built for the QNX hackathon. Not a medical device.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* GitHub link: a filled reflex-repo meta wins; on GitHub Pages it is read from the address. */
+(() => {
+  const set = document.querySelector('meta[name="reflex-repo"]').content.trim();
+  let url = set;
+  if (!url && location.hostname.endsWith('.github.io')) {
+    const user = location.hostname.replace('.github.io', '');
+    const first = location.pathname.split('/').filter(Boolean)[0];
+    url = `https://github.com/${user}/${first && !first.includes('.') ? first : user + '.github.io'}`;
+  }
+  if (url) document.querySelectorAll('[data-repo]').forEach((a) => { a.href = url + a.dataset.repo; });
+})();
+</script>
+</body>
+</html>
